@@ -1,6 +1,6 @@
 {
   "type": "scalar.function",
-  "description": "Evaluates how genuinely novel and innovative a startup idea is. Returns a score from 0 (no innovation) to 1 (revolutionary innovation). Assesses conceptual novelty, technical innovation, insight uniqueness, paradigm shift potential, and IP defensibility while detecting innovation theater. Accepts text pitches, images, videos, or composite presentations.",
+  "description": "Evaluates how genuinely novel and innovative a startup idea is. Returns 0 (no innovation) to 1 (revolutionary). Assesses conceptual novelty, technical innovation, insight uniqueness, paradigm shift potential, and IP defensibility. Accepts text, images, videos, or composite presentations.",
   "input_schema": {
     "type": "object",
     "description": "Input for the startup innovation depth scorer. Contains a single startup idea to evaluate.",
