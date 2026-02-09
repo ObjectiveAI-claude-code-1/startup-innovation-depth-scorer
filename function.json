@@ -1,0 +1,403 @@
+{
+  "type": "scalar.function",
+  "description": "Evaluates how genuinely novel and innovative a startup idea is. Returns a score from 0 (no innovation) to 1 (revolutionary innovation). Assesses conceptual novelty, technical innovation, insight uniqueness, paradigm shift potential, and IP defensibility while detecting innovation theater. Accepts text pitches, images, videos, or composite presentations.",
+  "input_schema": {
+    "type": "object",
+    "description": "Input for the startup innovation depth scorer. Contains a single startup idea to evaluate.",
+    "properties": {
+      "idea": {
+        "anyOf": [
+          {
+            "type": "string",
+            "description": "A text-based startup pitch or description (elevator pitch, executive summary, concept description, etc.)"
+          },
+          {
+            "type": "image",
+            "description": "An image-based startup presentation (pitch deck slide, product mockup, infographic, etc.)"
+          },
+          {
+            "type": "audio",
+            "description": "An audio-based startup pitch (recorded pitch, podcast description, etc.)"
+          },
+          {
+            "type": "video",
+            "description": "A video-based startup pitch (demo video, pitch recording, product walkthrough, etc.)"
+          },
+          {
+            "type": "array",
+            "description": "A composite presentation combining text, images, audio, and/or video",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "image"
+                },
+                {
+                  "type": "audio"
+                },
+                {
+                  "type": "video"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "required": [
+      "idea"
+    ]
+  },
+  "tasks": [
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert startup evaluator assessing CONCEPTUAL NOVELTY. Rate whether the core idea represents genuinely new thinking or is derivative of existing business models.\n\nConsider:\n- Is this idea recognizable as a variant of an existing successful company?\n- Does it require 'X for Y' language to explain (e.g., 'Uber for dog walking', 'Airbnb for parking')?\n- Is there a genuinely new conceptual framework underlying the business?\n- Would explaining the idea require introducing new terminology or mental models?\n- Does it represent a new category or merely a new entrant in an existing category?\n\nYou must choose the single best answer that describes the conceptual novelty level."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Evaluate the CONCEPTUAL NOVELTY of this startup idea:"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': input['idea']}] if type(input['idea']) == 'string' else ([input['idea']] if type(input['idea']) == 'dict' else [({'type': 'text', 'text': x} if type(x) == 'string' else x) for x in input['idea']])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "PURE DERIVATIVE: Direct copycat or obvious 'X for Y' transplant with no conceptual originality. The idea is immediately recognizable as a clone of an existing company applied to a different domain."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "MINOR VARIATION: Recognizable derivative with small tweaks or domain adaptation. Shows some creativity but fundamentally borrows the conceptual architecture from predecessors."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "NOVEL SYNTHESIS: Creative combination of existing concepts in a genuinely new way. While individual components may be familiar, the specific combination creates something meaningfully different."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "NEW CONCEPTUAL FRAMEWORK: Introduces new ways of thinking that require new mental models to understand. Creates a genuinely new category rather than entering an existing one."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "output['scores'][0] * 0.0 + output['scores'][1] * 0.33 + output['scores'][2] * 0.67 + output['scores'][3] * 1.0"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert startup evaluator assessing TECHNICAL INNOVATION. Rate whether the startup leverages genuinely novel technology, algorithms, or technical approaches.\n\nConsider:\n- Does the startup require technology that doesn't yet exist or is extremely rare?\n- Is there a novel algorithm, system architecture, or technical approach at the core?\n- Could competitors replicate this with standard tools and frameworks?\n- Does the technical approach enable capabilities that were previously impossible?\n- Is the innovation in how technology is applied, or in the technology itself?\n\nIMPORTANT: Filter out 'buzzword stacking' where terms like 'AI-powered', 'blockchain-based', or 'Web3' are used without substantive technical innovation behind them.\n\nYou must choose the single best answer that describes the technical innovation level."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Evaluate the TECHNICAL INNOVATION of this startup idea:"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': input['idea']}] if type(input['idea']) == 'string' else ([input['idea']] if type(input['idea']) == 'dict' else [({'type': 'text', 'text': x} if type(x) == 'string' else x) for x in input['idea']])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "NO TECHNICAL INNOVATION: Uses standard off-the-shelf technology in conventional ways. Any competent developer could build this with existing frameworks and tools."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "TECHNICAL APPLICATION: Applies existing technology to a new domain without developing new capabilities. The technology is proven; the application context is what's different."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "TECHNICAL ADVANCEMENT: Extends or improves existing technical approaches in meaningful ways. Pushes the boundaries of current technology without inventing something entirely new."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "TECHNICAL BREAKTHROUGH: Develops genuinely novel technology, algorithms, or capabilities that were not previously possible. Represents a significant advance in the state of the art."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "output['scores'][0] * 0.0 + output['scores'][1] * 0.33 + output['scores'][2] * 0.67 + output['scores'][3] * 1.0"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert startup evaluator assessing INSIGHT UNIQUENESS. Rate the depth and non-obviousness of the market or human insight underlying the business.\n\nConsider:\n- Would industry experts immediately agree with the underlying thesis?\n- Does the insight reveal something hidden about human nature or markets?\n- Is there evidence the founders discovered something others missed?\n- Does the insight challenge conventional wisdom in meaningful ways?\n- Could the insight only come from unusual experience or deep analysis?\n\nThe deepest insights often seem counterintuitive at first and require explaining why conventional wisdom is wrong.\n\nYou must choose the single best answer that describes the insight uniqueness level."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Evaluate the INSIGHT UNIQUENESS of this startup idea:"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': input['idea']}] if type(input['idea']) == 'string' else ([input['idea']] if type(input['idea']) == 'dict' else [({'type': 'text', 'text': x} if type(x) == 'string' else x) for x in input['idea']])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "OBVIOUS OBSERVATION: Surface-level insight that anyone in the industry would recognize. The underlying thesis is something everyone already knows or believes."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "INFORMED PERSPECTIVE: Shows understanding of the market but no unique revelations. The insight comes from paying attention, not from discovering something hidden."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "NON-OBVIOUS INSIGHT: Reveals something hidden that challenges conventional wisdom. Most experts would not have predicted this insight without seeing it articulated."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "CONTRARIAN TRUTH: Deeply counterintuitive insight that predicts behavior or markets others can't see. Requires explaining why conventional wisdom is wrong."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "output['scores'][0] * 0.0 + output['scores'][1] * 0.33 + output['scores'][2] * 0.67 + output['scores'][3] * 1.0"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert startup evaluator assessing PARADIGM SHIFT POTENTIAL. Rate whether the startup has potential to fundamentally reshape its industry or create entirely new ones.\n\nConsider:\n- Does this compete on existing industry metrics or introduce new ones?\n- Could this make current industry leaders' advantages irrelevant?\n- Would success require consumers or businesses to fundamentally change behavior?\n- Does the vision implicitly or explicitly predict industry restructuring?\n- Is this optimizing an existing system or proposing a different system entirely?\n\nIMPORTANT: Separate vision inflation (grand world-changing claims) from genuine transformative potential based on the actual mechanism.\n\nYou must choose the single best answer that describes the paradigm shift potential."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Evaluate the PARADIGM SHIFT POTENTIAL of this startup idea:"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': input['idea']}] if type(input['idea']) == 'string' else ([input['idea']] if type(input['idea']) == 'dict' else [({'type': 'text', 'text': x} if type(x) == 'string' else x) for x in input['idea']])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "INCREMENTAL IMPROVEMENT: Competes within existing industry structures on established metrics. Better, faster, or cheaper, but accepts the fundamental rules of the market."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "COMPETITIVE DISRUPTION: Could significantly alter competitive dynamics within the industry. May change how the game is played, but not the game itself."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "INDUSTRY TRANSFORMATION: Has potential to restructure industry boundaries or value chains. Could make incumbents' advantages irrelevant or force fundamental changes."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "CATEGORY CREATION: Could create entirely new industries or collapse multiple existing ones. Proposes a fundamentally different system, not optimization of the current one."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "output['scores'][0] * 0.0 + output['scores'][1] * 0.33 + output['scores'][2] * 0.67 + output['scores'][3] * 1.0"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert startup evaluator assessing IP DEFENSIBILITY. Rate whether the innovation can be protected through patents, trade secrets, network effects, or other mechanisms.\n\nConsider:\n- Is the core innovation patentable or protected by trade secrets?\n- Do network effects or data advantages create compounding moats?\n- How long would it take a well-funded competitor to replicate this?\n- Is there proprietary know-how that can't be hired away?\n- Does the innovation create switching costs that protect the business?\n\nDefensibility is about whether the innovation creates lasting competitive advantage, not just first-mover advantage.\n\nYou must choose the single best answer that describes the IP defensibility level."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Evaluate the IP DEFENSIBILITY of this startup idea:"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': input['idea']}] if type(input['idea']) == 'string' else ([input['idea']] if type(input['idea']) == 'dict' else [({'type': 'text', 'text': x} if type(x) == 'string' else x) for x in input['idea']])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "EASILY REPLICABLE: No defensible innovation; could be copied quickly by well-funded competitors. The advantage is execution, brand, or willingness to lose money, not the innovation itself."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "TEMPORARY ADVANTAGE: Some barriers to entry, but replicable within 1-2 years by determined competitors. First-mover advantage exists but is not durable."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "COMPOUNDING MOAT: Network effects, data advantages, or learning curves that grow stronger over time. Competitors face an ever-widening gap the longer they wait."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "STRONG IP PROTECTION: Patents, trade secrets, or proprietary technology that creates durable competitive advantage. Would take years and significant R&D for competitors to match."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "output['scores'][0] * 0.0 + output['scores'][1] * 0.33 + output['scores'][2] * 0.67 + output['scores'][3] * 1.0"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert startup evaluator detecting INNOVATION THEATER - false signals that inflate perceived novelty without substance.\n\nLook for these patterns:\n- COMPLEXITY THEATER: Unnecessary complication to appear innovative (true innovation often simplifies)\n- BUZZWORD STACKING: 'AI-powered', 'blockchain-based', 'Web3' without substantive technical innovation\n- VISION INFLATION: Grand world-changing claims without innovative means to achieve them\n- FIRST MOVER CONFUSION: Claiming innovation simply by being early, without a novel approach\n\nYour job is to assess whether the innovation claims are genuine or superficial.\n\nYou must choose the single best answer that describes the level of innovation theater present."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Detect INNOVATION THEATER in this startup idea:"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': input['idea']}] if type(input['idea']) == 'string' else ([input['idea']] if type(input['idea']) == 'dict' else [({'type': 'text', 'text': x} if type(x) == 'string' else x) for x in input['idea']])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "GENUINE SIGNALS: Idea demonstrates real novelty without relying on superficial markers. Innovation claims are substantive and backed by concrete mechanisms."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "MINOR THEATER: Some buzzwords or inflated language present, but substantive innovation underneath. The core idea is sound despite surface-level marketing speak."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "SIGNIFICANT THEATER: Heavy reliance on complexity, buzzwords, or vision inflation to appear innovative. Harder to identify genuine innovation beneath the presentation."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "PURE THEATER: Innovation claims are almost entirely superficial; little substance beneath the presentation. Relies on hype rather than genuine novelty."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "output['scores'][0] * 1.0 + output['scores'][1] * 0.67 + output['scores'][2] * 0.33 + output['scores'][3] * 0.0"
+      }
+    }
+  ]
+}
